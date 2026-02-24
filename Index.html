@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviator Predictor Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spin 3s linear infinite; }
+        .hidden { display: none; }
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(30, 41, 59, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.5); border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4 md:p-8 text-slate-200">
+
+    <div class="mx-auto max-w-6xl space-y-6">
+        <div class="text-center">
+            <div class="mb-4 inline-flex items-center justify-center">
+                <div class="relative">
+                    <div class="absolute inset-0 animate-ping rounded-full bg-red-500/30"></div>
+                    <div class="relative flex h-4 w-4 items-center justify-center rounded-full bg-red-500">
+                        <div class="h-2 w-2 rounded-full bg-white"></div>
+                    </div>
+                </div>
+                <span class="ml-2 text-sm font-medium text-red-400 uppercase tracking-widest">Live Tracking</span>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">🛩️ Aviator Predictor Pro</h1>
+            <p class="text-slate-400">Advanced Prediction & Result Tracking System</p>
+        </div>
+
+        <div class="flex gap-2 justify-center">
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-6 py-3 rounded-xl font-medium transition-all bg-purple-500 text-white shadow-lg">📊 History</button>
+            <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn px-6 py-3 rounded-xl font-medium transition-all bg-slate-800/50 text-slate-400 hover:text-white">📈 Analytics</button>
+            <button onclick="switchTab('live')" id="tab-live" class="tab-btn px-6 py-3 rounded-xl font-medium transition-all bg-slate-800/50 text-slate-400 hover:text-white">🎯 Live</button>
+        </div>
+
+        <div class="rounded-3xl bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 p-6 md:p-8">
+            <div id="prediction-content" class="text-center">
+                <div id="state-idle" class="space-y-4 py-8">
+                    <div class="text-6xl">🎯</div>
+                    <div class="text-slate-400">Press predict to get started</div>
+                </div>
+
+                <div id="state-loading" class="hidden space-y-4">
+                    <div class="text-slate-400">Analyzing patterns...</div>
+                    <div class="flex items-center justify-center">
+                        <div class="h-16 w-16 rounded-full border-4 border-purple-500/30 border-t-purple-500 animate-spin"></div>
+                    </div>
+                    <div id="countdown-timer" class="text-6xl font-bold text-white tabular-nums">5</div>
+                </div>
+
+                <div id="state-result" class="hidden space-y-4">
+                    <div class="text-slate-400">Predicted Multiplier</div>
+                    <div id="result-multiplier" class="text-7xl md:text-8xl font-bold text-purple-500">2.50x</div>
+                    <div class="flex items-center justify-center gap-4">
+                        <div class="px-4 py-2 rounded-full bg-purple-500/20 border border-purple-500/50">
+                            <span id="result-confidence" class="text-sm font-medium text-white">Confidence: 85%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-center">
+                <button id="predict-btn" onclick="startPrediction()" class="px-8 py-4 rounded-2xl font-bold text-lg transition-all transform hover:scale-105 active:scale-95 bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/30">
+                    🚀 Predict Next Round
+                </button>
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-800/30 backdrop-blur border border-slate-700/30 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2 text-slate-300">
+                        <input type="checkbox" id="auto-track" class="w-4 h-4 rounded bg-slate-700 border-slate-600 text-purple-500"> Auto-track results
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-400 text-sm">Bet:</span>
+                        <input type="number" id="bet-amount" value="100" class="w-20 px-2 py-1 rounded bg-slate-700 border border-slate-600 text-white text-sm">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-history" class="view-section rounded-3xl bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 p-6">
+            <h2 class="text-xl font-bold text-white mb-4">📋 Prediction History</h2>
+            <div id="history-list" class="space-y-2 max-h-96 overflow-y-auto text-center text-slate-500 py-8">
+                No predictions yet.
+            </div>
+        </div>
+
+        <div id="view-analytics" class="view-section hidden space-y-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-slate-800/50 p-4 rounded-2xl text-center border border-slate-700/50">
+                    <div class="text-slate-400 text-xs">Accuracy</div>
+                    <div id="stat-accuracy" class="text-2xl font-bold text-white">0%</div>
+                </div>
+                <div class="bg-slate-800/50 p-4 rounded-2xl text-center border border-slate-700/50">
+                    <div class="text-slate-400 text-xs">Total Profit</div>
+                    <div id="stat-profit" class="text-2xl font-bold text-white">0</div>
+                </div>
+                <div id="stat-streak-card" class="bg-slate-800/50 p-4 rounded-2xl text-center border border-slate-700/50">
+                    <div class="text-slate-400 text-xs">Streak</div>
+                    <div id="stat-streak" class="text-2xl font-bold text-purple-400">🔥 0</div>
+                </div>
+                <div class="bg-slate-800/50 p-4 rounded-2xl text-center border border-slate-700/50">
+                    <div class="text-slate-400 text-xs">Avg Mult</div>
+                    <div id="stat-avg" class="text-2xl font-bold text-blue-400">0x</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-live" class="view-section hidden">
+            <div class="rounded-2xl bg-slate-800/30 border border-slate-700/30 p-6 flex justify-between items-center">
+                <div>
+                    <span class="text-slate-400">Live Forecast:</span>
+                    <div id="live-forecast" class="text-4xl font-bold text-slate-500">--</div>
+                </div>
+                <div class="text-4xl">🔮</div>
+            </div>
+        </div>
+
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 text-sm text-amber-200">
+            <strong>Disclaimer:</strong> This is a simulation tool for entertainment purposes only. This tool does not guarantee results.
+        </div>
+    </div>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold text-white mb-4">Record Round Result</h3>
+            <div class="space-y-4">
+                <input type="number" step="0.01" id="actual-result" placeholder="Actual Multiplier (e.g. 2.45)" class="w-full px-4 py-3 rounded-xl bg-slate-700 border border-slate-600 text-white text-lg">
+                <div class="flex gap-3">
+                    <button onclick="saveResult()" class="flex-1 py-3 rounded-xl bg-purple-500 text-white font-bold">Save Result</button>
+                    <button onclick="closeModal()" class="px-6 py-3 rounded-xl bg-slate-700 text-white font-bold">Skip</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let history = [];
+        let isPredicting = false;
+        let pendingPrediction = null;
+        let nextPredictionValue = 0;
+
+        function getMultiplierColor(m) {
+            if (m < 2) return "text-red-500";
+            if (m < 5) return "text-yellow-500";
+            if (m < 10) return "text-green-500";
+            return "text-purple-500";
+        }
+
+        function generateMultiplier() {
+            const r = Math.random();
+            let m = r < 0.3 ? 1 + Math.random() : r < 0.6 ? 2 + Math.random() * 3 : r < 0.85 ? 5 + Math.random() * 5 : 10 + Math.random() * 40;
+            return Math.round(m * 100) / 100;
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('bg-purple-500', 'text-white', 'shadow-lg');
+                b.classList.add('bg-slate-800/50', 'text-slate-400');
+            });
+
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+            const btn = document.getElementById('tab-' + tabId);
+            btn.classList.add('bg-purple-500', 'text-white', 'shadow-lg');
+            btn.classList.remove('bg-slate-800/50', 'text-slate-400');
+        }
+
+        function startPrediction() {
+            if (isPredicting) return;
+            isPredicting = true;
+            
+            document.getElementById('state-idle').classList.add('hidden');
+            document.getElementById('state-result').classList.add('hidden');
+            document.getElementById('state-loading').classList.remove('hidden');
+            document.getElementById('predict-btn').disabled = true;
+            document.getElementById('predict-btn').innerText = "Predicting...";
+
+            let count = 5;
+            const timer = setInterval(() => {
+                count--;
+                document.getElementById('countdown-timer').innerText = count;
+                if (count <= 0) {
+                    clearInterval(timer);
+                    finishPrediction();
+                }
+            }, 800);
+        }
+
+        function finishPrediction() {
+            isPredicting = false;
+            const val = generateMultiplier();
+            nextPredictionValue = generateMultiplier();
+            
+            pendingPrediction = {
+                id: Date.now(),
+                multiplier: val,
+                confidence: Math.floor(70 + Math.random() * 25),
+                timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                status: 'pending',
+                betAmount: parseFloat(document.getElementById('bet-amount').value) || 100
+            };
+
+            history.unshift(pendingPrediction);
+            updateUI(val);
+
+            if (document.getElementById('auto-track').checked) {
+                setTimeout(() => {
+                    document.getElementById('modal').classList.remove('hidden');
+                    document.getElementById('actual-result').value = val;
+                }, 1000);
+            }
+        }
+
+        function updateUI(val) {
+            document.getElementById('state-loading').classList.add('hidden');
+            document.getElementById('state-result').classList.remove('hidden');
+            
+            const multEl = document.getElementById('result-multiplier');
+            multEl.innerText = val.toFixed(2) + 'x';
+            multEl.className = `text-7xl md:text-8xl font-bold ${getMultiplierColor(val)}`;
+            
+            document.getElementById('result-confidence').innerText = `Confidence: ${pendingPrediction.confidence}%`;
+            document.getElementById('predict-btn').disabled = false;
+            document.getElementById('predict-btn').innerText = "🚀 Predict Next Round";
+            
+            document.getElementById('live-forecast').innerText = nextPredictionValue.toFixed(2) + 'x';
+            document.getElementById('live-forecast').className = `text-4xl font-bold ${getMultiplierColor(nextPredictionValue)}`;
+            
+            renderHistory();
+            updateAnalytics();
+        }
+
+        function saveResult() {
+            const actual = parseFloat(document.getElementById('actual-result').value);
+            if (isNaN(actual)) return;
+
+            const isWin = actual >= pendingPrediction.multiplier;
+            pendingPrediction.status = isWin ? 'win' : 'loss';
+            pendingPrediction.profit = isWin ? 
+                pendingPrediction.betAmount * (pendingPrediction.multiplier - 1) : 
+                -pendingPrediction.betAmount;
+
+            closeModal();
+            renderHistory();
+            updateAnalytics();
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            if (history.length === 0) return;
+
+            list.innerHTML = history.map((item, idx) => `
+                <div class="flex items-center justify-between p-4 rounded-xl border ${idx === 0 ? 'bg-slate-700/50 border-slate-600' : 'bg-slate-800/30 border-slate-700/30'}">
+                    <div class="flex items-center gap-4">
+                        <div class="text-2xl font-bold ${getMultiplierColor(item.multiplier)}">${item.multiplier.toFixed(2)}x</div>
+                        <div class="text-xs text-slate-500">${item.timestamp}</div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="px-3 py-1 rounded-full text-xs font-bold border ${item.status === 'win' ? 'bg-green-500/20 text-green-400 border-green-500/50' : item.status === 'loss' ? 'bg-red-500/20 text-red-400 border-red-500/50' : 'bg-yellow-500/20 text-yellow-400 border-yellow-500/50'}">
+                            ${item.status.toUpperCase()}
+                        </div>
+                        ${item.profit !== undefined ? `<div class="font-bold ${item.profit >= 0 ? 'text-green-400' : 'text-red-400'}">${item.profit >= 0 ? '+' : ''}${item.profit.toFixed(0)}</div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+            list.classList.remove('text-center', 'py-8', 'text-slate-500');
+        }
+
+        function updateAnalytics() {
+            const completed = history.filter(h => h.status !== 'pending');
+            if (completed.length === 0) return;
+
+            const wins = completed.filter(h => h.status === 'win').length;
+            const profit = completed.reduce((s, h) => s + (h.profit || 0), 0);
+            const avg = history.reduce((s, h) => s + h.multiplier, 0) / history.length;
+
+            document.getElementById('stat-accuracy').innerText = Math.round((wins / completed.length) * 100) + '%';
+            document.getElementById('stat-profit').innerText = profit.toFixed(0);
+            document.getElementById('stat-profit').className = `text-2xl font-bold ${profit >= 0 ? 'text-green-400' : 'text-red-400'}`;
+            document.getElementById('stat-avg').innerText = avg.toFixed(2) + 'x';
+        }
+    </script>
+</body>
+</html>
